@@ -1,0 +1,13 @@
+const { chromium } = require('playwright');
+let f=0;const ok=(c,m)=>{if(!c)f++;console.log(c?'PASS':'FAIL',m)};
+(async()=>{const b=await chromium.launch();const pg=await b.newPage({viewport:{width:520,height:1000}});const errs=[];pg.on('pageerror',e=>errs.push(e.message));pg.on('dialog',d=>{errs.push('NATIVE '+d.type());d.dismiss()});
+await pg.goto('file:///home/claude/life-improvements/index.html');
+await pg.click('text=No account yet? Sign up');await pg.fill('input[type=text]','A');await pg.fill('input[type=password]','abcd');await pg.click('button[type=submit]');await pg.waitForSelector('.score');
+await pg.click('text=Positive');const n0=await pg.evaluate(()=>cur.pos.length);
+await pg.click('.row-item .x >> nth=0');ok(await pg.isVisible('#modal'),'in-app confirm');
+await pg.click('#modal .btn:has-text("Cancel")');ok(await pg.evaluate(()=>cur.pos.length)===n0,'cancel keeps');
+await pg.click('.row-item .x >> nth=0');await pg.click('#modal .btn.danger');ok(await pg.evaluate(()=>cur.pos.length)===n0-1,'delete works');
+await pg.click('text=+ Add positive group');await pg.fill('#modal input','Typing');ok(await pg.inputValue('#modal input')==='Typing','typing works after confirm');
+await pg.keyboard.press('Escape');ok(!(await pg.isVisible('#modal').catch(()=>false)),'escape closes');
+await pg.evaluate(()=>go('settings'));await pg.fill('input[type=number]','12');ok((await pg.inputValue('input[type=number]'))==='12','settings box typing');
+ok(errs.length===0,'no native dialog / errors '+errs);await b.close();process.exit(f?1:0)})();

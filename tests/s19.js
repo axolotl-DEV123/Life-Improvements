@@ -1,0 +1,32 @@
+const { chromium } = require('playwright');
+let fails=0;const ok=(c,m)=>{if(!c)fails++;console.log(c?'PASS':'FAIL',m)};
+(async()=>{const b=await chromium.launch();const ctx=await b.newContext({viewport:{width:520,height:1200}});
+ const calls=[];await ctx.exposeFunction('__r',(...a)=>calls.push(a));
+ await ctx.addInitScript(()=>{window.liaApp={relay:async()=>({ok:false,error:'offline'}),remind:(...a)=>window.__r(...a),lock(){},unlock(){},popupDone(){},corner(){}}});
+ const pg=await ctx.newPage();const errs=[];pg.on('pageerror',e=>errs.push(e.message));pg.on('dialog',d=>{errs.push('NATIVE');d.dismiss()});
+ await pg.goto('file:///home/claude/life-improvements/index.html');
+ await pg.click('text=No account yet? Sign up');await pg.fill('input[type=text]','Gl'+Math.random().toString(36).slice(2,5));await pg.fill('input[type=password]','abcd');await pg.click('button[type=submit]');await pg.waitForSelector('.score');
+ // goals
+ await pg.click('button:has-text("Goals")');
+ const add=async(n,k,d)=>{await pg.click('text=+ Add goal');await pg.fill('#modal input[type=text] >> nth=0',n);await pg.selectOption('#modal select',k);if(d)await pg.fill('#modal input[placeholder*="e.g."]',d);await pg.click('#modal button[type=submit]')};
+ await add('Run 5k','short','01.01.2099');await add('Learn German','long','');
+ ok(await pg.evaluate(()=>cur.goals.length===2&&cur.goals[0].term==='short'&&cur.goals[1].term==='long'),'short + long goals');
+ ok((await pg.textContent('#app')).match(/Short term[\s\S]*Run 5k[\s\S]*Long term[\s\S]*Learn German/)!==null,'grouped in sections');
+ await pg.evaluate(()=>{const e=document.querySelector('input[type=range]');e.value=50;e.dispatchEvent(new Event('change'))});
+ ok(await pg.evaluate(()=>cur.goals.find(g=>g.text==='Run 5k').progress===50),'progress 50');
+ await pg.click('.card:has-text("Run 5k") button:has-text("Done")');ok(await pg.evaluate(()=>{const g=cur.goals.find(g=>g.text==='Run 5k');return g.done&&g.progress===100}),'mark done');
+ // routine alerts
+ const t0=await pg.evaluate(()=>{const d=new Date(Date.now()-60000);const hm=String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');
+   cur.routine.items.push({id:'a',text:'Stretch',time:hm,days:[0,1,2,3,4,5,6]},{id:'b',text:'Old one',time:'00:00',days:[0,1,2,3,4,5,6]},{id:'c',text:'Later',time:'23:59',days:[0,1,2,3,4,5,6]});save();routineAlerts();return hm});
+ const nowM=new Date().getHours()*60+new Date().getMinutes();
+ ok(calls.length>=1&&calls[0][0]==='Stretch'&&calls[0][1]==='popup'&&calls[0][2].desc===t0,'due step fires popup '+JSON.stringify(calls[0]));
+ if(nowM>10) ok(!calls.some(c=>c[0]==='Old one'),'step >10 min late not popped');
+ ok(!calls.some(c=>c[0]==='Later'),'future step not fired');
+ const n=calls.length;await pg.evaluate(()=>routineAlerts());ok(calls.length===n,'fires once per day');
+ await pg.evaluate(()=>{cur.routine.fired={day:'',ids:[]};cur.routine.alert='notify';cur.routine.done[dayKey()]={ids:['a'],total:3};routineAlerts()});
+ ok(!calls.slice(n).some(c=>c[0]==='Stretch'),'ticked step not alerted');
+ await pg.evaluate(()=>{cur.routine.fired={day:'',ids:[]};cur.routine.done={};routineAlerts()});
+ ok(calls.slice(n).some(c=>c[0]==='Stretch'&&c[1]==='notify'),'notify mode passed');
+ const m=calls.length;await pg.evaluate(()=>{cur.routine.alert='off';cur.routine.fired={day:'',ids:[]};routineAlerts()});ok(calls.length===m,'off = silent');
+ await pg.evaluate(()=>go('routine'));await pg.click('button:has-text("Alert when a step is due")');ok(await pg.evaluate(()=>cur.routine.alert==='popup'),'alert button cycles');
+ ok(!errs.length,'no errors '+errs);console.log(fails?'FAILS '+fails:'ALL PASS');await b.close()})();

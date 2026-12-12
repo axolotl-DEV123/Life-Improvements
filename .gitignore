@@ -1,0 +1,13 @@
+node_modules/
+dist/
+graphify-out/
+.claude/
+mobile/www/
+mobile/android/
+site/app/
+site/src/
+site/downloads/*
+!site/downloads/PUT-FILES-HERE.txt
+*.exe
+*.apk
+*.zip

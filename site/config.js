@@ -1,0 +1,2 @@
+// links to the big files if you do not put them into downloads/ (leave '' to use downloads/). example: exe: 'https://.../Life-Improvements.exe'
+window.LIA_LINKS = { exe: 'https://github.com/axolotl-DEV123/Life-Improvements/releases/latest/download/Life-Improvements.exe', setup: 'https://github.com/axolotl-DEV123/Life-Improvements/releases/latest/download/Life-Improvements-Setup.exe', linux: '', apk: 'https://github.com/axolotl-DEV123/Life-Improvements/releases/latest/download/Life-Improvements.apk' };
