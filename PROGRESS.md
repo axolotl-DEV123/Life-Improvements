@@ -87,3 +87,5 @@ Open: APK (needs Android SDK).
 51 APK built (debug, JDK17 + SDK 34 in %LOCALAPPDATA%\Android), on the site. build-apk.js gradlew path fixed, make-site skips mobile/node_modules.
 Unverified: APK on a real phone.
 52 download site only: phone web app buttons + site/app removed. local git repo.
+53 pushed to github.com/axolotl-DEV123/Life-Improvements (public), site buttons point at its latest release.
+Open: upload release files, host the site.
