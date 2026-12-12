@@ -1,0 +1,71 @@
+{
+  "name": "life-improvements",
+  "version": "1.11.0",
+  "description": "Life improvements app: score, habits, meditation, reminders, recommended",
+  "main": "main.js",
+  "author": "Life-Improvements",
+  "license": "UNLICENSED",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win --x64",
+    "dist:linux": "electron-builder --linux --x64",
+    "site": "node scripts/make-site.js",
+    "pwa": "node mobile/scripts/build-pwa.js"
+  },
+  "devDependencies": {
+    "electron": "^33.2.0",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "Life-Improvements",
+    "productName": "Life-Improvements",
+    "icon": "icon.png",
+    "files": [
+      "main.js",
+      "preload.js",
+      "index.html",
+      "style.css",
+      "app.js",
+      "features.js",
+      "menu.js",
+      "calendar.js",
+      "friends.js",
+      "configs.js",
+      "relay.js",
+      "appconfig.json",
+      "bg-dark.svg",
+      "bg-light.svg",
+      "icon.png",
+      "package.json"
+    ],
+    "win": {
+      "target": [
+        "portable",
+        "nsis"
+      ],
+      "icon": "icon.png",
+      "artifactName": "Life-Improvements.${ext}"
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "artifactName": "Life-Improvements-Setup.exe"
+    },
+    "portable": {
+      "artifactName": "Life-Improvements.exe"
+    },
+    "directories": {
+      "output": "dist"
+    },
+    "linux": {
+      "target": [
+        "AppImage"
+      ],
+      "icon": "icon.png",
+      "category": "Utility",
+      "artifactName": "Life-Improvements.${ext}"
+    }
+  }
+}

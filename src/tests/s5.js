@@ -1,0 +1,10 @@
+const { chromium } = require('playwright');
+let f=0;const ok=(c,m)=>{if(!c)f++;console.log(c?'PASS':'FAIL',m)};
+(async()=>{const b=await chromium.launch();const pg=await b.newPage({viewport:{width:520,height:1000}});const errs=[];pg.on('pageerror',e=>errs.push(e.message));
+await pg.goto('file:///home/claude/life-improvements/index.html');
+await pg.click('text=No account yet? Sign up');await pg.fill('input[type=text]','A');await pg.fill('input[type=password]','abcd');await pg.click('button[type=submit]');await pg.waitForSelector('.score');
+await pg.click('text=Recommended');ok((await pg.textContent('.card.hero')).includes('🌟'),'positive text on top');
+const a=await pg.$$eval('.card:not(.hero) p',e=>e.map(x=>x.textContent));ok(a.length>=6,'cards '+a.length);
+await pg.click('text=Refresh');const c2=await pg.$$eval('.card:not(.hero) p',e=>e.map(x=>x.textContent));ok(JSON.stringify(a)!==JSON.stringify(c2),'refresh changes the list');
+const cats=await pg.evaluate(()=>{const r=buildRecs('z');const m={};r.forEach(x=>{const t=TIPS.find(y=>y.text===x.body);if(t)m[t.c]=(m[t.c]||0)+1});return m});ok(Math.max(...Object.values(cats))<=2&&Object.keys(cats).length>=3,'variety '+JSON.stringify(cats));
+await pg.screenshot({path:'s5.png'});ok(errs.length===0,'no errors '+errs);await b.close();process.exit(f?1:0)})();

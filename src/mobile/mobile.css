@@ -1,0 +1,4 @@
+/* 02-12-2026 phone tweaks. loaded only in the mobile build */
+body { padding-top: env(safe-area-inset-top); padding-bottom: env(safe-area-inset-bottom); padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inset-right); -webkit-tap-highlight-color: transparent; }
+.btn { min-height: 44px; }
+input, select, textarea { font-size: 16px; }   /* stops iOS from zooming into text boxes */

@@ -1,0 +1,30 @@
+const { chromium } = require('playwright');
+let fails=0;const ok=(c,m)=>{if(!c)fails++;console.log(c?'PASS':'FAIL',m)};
+(async()=>{const b=await chromium.launch();const ctx=await b.newContext({viewport:{width:520,height:1100}});
+ const calls=[];await ctx.exposeFunction('__c',(v,o)=>calls.push([v,o]));
+ await ctx.addInitScript(()=>{window.liaApp={relay:async()=>({ok:false,error:'offline'}),remind(){},lock(){},unlock(){},popupDone(){},corner:(v,o)=>window.__c(v,o)}});
+ const pg=await ctx.newPage();const errs=[];pg.on('pageerror',e=>errs.push(e.message));
+ await pg.goto('file:///home/claude/life-improvements/index.html');
+ await pg.click('text=No account yet? Sign up');await pg.fill('input[type=text]','Cn'+Math.random().toString(36).slice(2,5)+'k');await pg.fill('input[type=password]','abcd');await pg.click('button[type=submit]');await pg.waitForSelector('.score');
+ await pg.click('button[title="Corner mode"]');ok(calls[0][0]===true&&calls[0][1].w===400&&calls[0][1].h===600&&calls[0][1].pos==='br','default medium 400x600 bottom-right');
+ ok(await pg.evaluate(()=>document.body.classList.contains('corner')),'class on');
+ await pg.click('button[title="Corner mode"]');ok(calls[1][0]===false&&!await pg.evaluate(()=>document.body.classList.contains('corner')),'off removes class');
+ // button size identical before/after
+ const sz=()=>pg.evaluate(()=>{const e=document.querySelector('.btn');const r=e.getBoundingClientRect();return [Math.round(r.height),getComputedStyle(e).fontSize,getComputedStyle(e).padding].join('|')});
+ const before=await sz();await pg.click('button[title="Corner mode"]');await pg.click('button[title="Corner mode"]');ok(before===await sz(),'button size after leaving == before ('+before+')');
+ // settings
+ await pg.evaluate(()=>go('settings'));await pg.waitForSelector('.cprev');
+ const box=()=>pg.evaluate(()=>{const e=document.querySelector('.cprev-win');return [e.style.width,e.style.height,e.style.right||e.style.left,e.style.bottom||e.style.top,e.style.bottom?'b':'t',e.style.right?'r':'l'].join()});
+ const b1=await box();
+ await pg.selectOption('label:has-text("Size") select','large');const b2=await box();ok(b1!==b2,'preview changes with size '+b1+' -> '+b2);
+ await pg.selectOption('label:has-text("Position") select','tl');ok((await box()).endsWith('t,l'),'preview moves to top-left '+await box());
+ await pg.selectOption('label:has-text("Size") select','custom');ok(await pg.$('input[type=range][min="300"]')!==null,'custom sliders appear');
+ await pg.evaluate(()=>{const e=document.querySelector('input[type=range][min="300"]');e.value=500;e.dispatchEvent(new Event('change'))});
+ ok(await pg.evaluate(()=>cur.settings.corner.w===500),'custom width saved');
+ await pg.click('button:has-text("Try it now")');const last=calls[calls.length-1];ok(last[0]===true&&last[1].w===500&&last[1].pos==='tl','try it now uses settings '+JSON.stringify(last[1]));
+ await pg.selectOption('label:has-text("Position") select','br');const l2=calls[calls.length-1];ok(l2[0]===true&&l2[1].pos==='br','changing setting while in corner re-places window');
+ await pg.click('button:has-text("Leave corner mode")');ok(calls[calls.length-1][0]===false,'leave');
+ await pg.screenshot({path:'cornerset.png'});
+ await pg.click('button[title="Corner mode"]').catch(()=>{});
+ await pg.evaluate(()=>{setCorner(true);cur=null;go('auth')});ok(calls[calls.length-1][0]===false&&!await pg.evaluate(()=>document.body.classList.contains('corner')),'logout leaves corner');
+ ok(!errs.length,'no errors '+errs);console.log(fails?'FAILS '+fails:'ALL PASS');await b.close()})();

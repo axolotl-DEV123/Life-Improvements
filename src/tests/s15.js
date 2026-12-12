@@ -1,0 +1,24 @@
+const { chromium } = require('playwright');
+let fails=0;const ok=(c,m)=>{if(!c)fails++;console.log(c?'PASS':'FAIL',m)};
+(async()=>{const b=await chromium.launch();const ctx=await b.newContext({viewport:{width:520,height:1400}});
+ const pg=await ctx.newPage();const errs=[];pg.on('pageerror',e=>errs.push(e.message));pg.on('dialog',d=>{errs.push('NATIVE');d.dismiss()});
+ await pg.goto('file:///home/claude/life-improvements/index.html');
+ await pg.click('text=No account yet? Sign up');await pg.fill('input[type=text]','Td'+Math.random().toString(36).slice(2,5)+'y');await pg.fill('input[type=password]','abcd');await pg.click('button[type=submit]');await pg.waitForSelector('.score');
+ await pg.evaluate(()=>{cur.todos.push({id:'old',text:'Old one',due:'2020-01-01',done:false});migrate(cur);go('todos')});
+ ok(await pg.evaluate(()=>cur.todos[0].subs.length===0&&cur.todos[0].prio===0),'old todo migrates');
+ await pg.click('text=+ Add ToDo');await pg.fill('#modal input[type=text] >> nth=0','Big task');await pg.fill('#modal input[type=text] >> nth=1','01.05.2099 14:30');await pg.click('#modal button[type=submit]');
+ ok(await pg.evaluate(()=>cur.todos.some(x=>x.text==='Big task'&&x.due==='2099-05-01T14:30')),'due to the minute saved');
+ await pg.click('.row-item:has-text("Big task") button.subs');await pg.click('button:has-text("+ Add sub-task")');await pg.fill('#modal input[type=text] >> nth=0','Step A');await pg.click('#modal button[type=submit]');
+ // priority cycle on sub-task: 10 clicks = X, 11 = none
+ for(let i=0;i<10;i++)await pg.click('.row-item:has-text("Step A") button.prio');ok(await pg.textContent('.row-item:has-text("Step A") button.prio')==='X','10 clicks -> X');
+ await pg.click('.row-item:has-text("Step A") button.prio');ok(await pg.textContent('.row-item:has-text("Step A") button.prio')==='·','wraps to none');
+ await pg.click('button:has-text("Up")');
+ await pg.evaluate(()=>{cur.todos.push({id:'hi',text:'Urgent',due:'',done:false,prio:3,created:Date.now()+5,subs:[]});save();go('todos')});
+ const order=async()=>await pg.$$eval('#app .row-item .main span:first-child',e=>e.map(x=>x.textContent.replace(/^[☐☑] /,'').replace(/\s+\(.*/,'')).filter(x=>['Urgent','Big task','Old one'].includes(x)));
+ ok((await order())[0]==='Urgent','sort prio: urgent first '+await order());
+ await pg.click('button:has-text("Sort: Priority")');ok((await order())[0]==='Urgent','sort created: newest first');
+ await pg.click('button:has-text("Sort: Created")');ok((await order())[0]==='Old one','sort due: earliest due first '+await order());
+ ok((await pg.textContent('#app')).includes('⚠'),'overdue marked');
+ await pg.click('.row-item:has-text("Big task") .x:not(.edit)');ok(await pg.$('#modal .btn.danger')!==null,'delete parent asks');await pg.click('#modal .btn.danger');
+ ok(await pg.evaluate(()=>!cur.todos.some(x=>x.text==='Big task')),'parent deleted with subs');
+ ok(!errs.length,'no errors '+errs);console.log(fails?'FAILS '+fails:'ALL PASS');await b.close()})();

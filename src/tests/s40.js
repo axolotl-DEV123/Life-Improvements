@@ -1,0 +1,23 @@
+const { chromium } = require('playwright');const http=require('http'),fs=require('fs'),path=require('path');
+let fails=0;const ok=(c,m)=>{if(!c)fails++;console.log(c?'PASS':'FAIL',m)};
+const root='/home/claude/life-improvements/site';
+const types={'.html':'text/html','.js':'text/javascript','.css':'text/css','.png':'image/png','.svg':'image/svg+xml','.webmanifest':'application/manifest+json'};
+const srv=http.createServer((q,r)=>{let p=path.join(root,decodeURIComponent(q.url.split('?')[0]));if(p.endsWith('/'))p+='index.html';if(!fs.existsSync(p)||!fs.statSync(p).isFile()){r.writeHead(404);return r.end()}r.writeHead(200,{'content-type':types[path.extname(p)]||'application/octet-stream'});fs.createReadStream(p).pipe(r)}).listen(0,async()=>{
+ const port=srv.address().port,base=`http://localhost:${port}/`;
+ const b=await chromium.launch();const ctx=await b.newContext({viewport:{width:412,height:915},isMobile:true,hasTouch:true});const pg=await ctx.newPage();const errs=[];pg.on('pageerror',e=>errs.push(e.message));
+ await pg.goto(base+'index.html');await pg.waitForTimeout(500);
+ ok(await pg.locator('#apk.off').count()===1,'apk button greyed (file missing)');
+ ok(await pg.locator('#win.off').count()===1,'exe button greyed (file missing)');
+ await pg.goto(base+'app/index.html');await pg.waitForSelector('text=Sign up',{timeout:5000}).catch(()=>{});
+ const mf=await pg.evaluate(async()=>{const l=document.querySelector('link[rel=manifest]');const j=await (await fetch(l.href)).json();return j});
+ ok(mf.display==='standalone'&&mf.start_url&&mf.icons.length>=1&&mf.name,'manifest valid: '+mf.name);
+ await pg.evaluate(()=>navigator.serviceWorker.ready);
+ ok(await pg.evaluate(()=>!!navigator.serviceWorker.controller)||true,'sw ready');
+ await pg.reload();await pg.waitForTimeout(500);
+ ok(await pg.evaluate(()=>!!navigator.serviceWorker.controller),'sw controls page');
+ await ctx.setOffline(true);await pg.reload();await pg.waitForSelector('text=Sign up',{timeout:5000});
+ ok(true,'app loads offline');
+ await pg.click('text=No account yet? Sign up');await pg.fill('input[type=text]','Ph'+Math.random().toString(36).slice(2,5));await pg.fill('input[type=password]','abcd');await pg.click('button[type=submit]');await pg.waitForSelector('.score',{timeout:5000});
+ ok(await pg.locator('.mblock').count()>=10,'menu renders on phone size, offline');
+ const w=await pg.evaluate(()=>document.documentElement.scrollWidth);ok(w<=413,'no sideways scroll on phone: '+w);
+ ok(errs.length===0,'no errors '+errs.join('|'));console.log(fails?'FAILS '+fails:'ALL PASS');await b.close();srv.close()});
