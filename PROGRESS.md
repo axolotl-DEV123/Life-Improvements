@@ -89,3 +89,5 @@ Unverified: APK on a real phone.
 52 download site only: phone web app buttons + site/app removed. local git repo.
 53 pushed to github.com/axolotl-DEV123/Life-Improvements (public), site buttons point at its latest release.
 Open: upload release files, host the site.
+54 release v1.11.0 assets ok. download page live: https://axolotl-dev123.github.io/Life-Improvements/ (gh-pages branch, pushed by hand).
+Unverified: installer, APK on a phone.
